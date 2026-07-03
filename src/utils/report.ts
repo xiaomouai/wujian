@@ -89,10 +89,14 @@ function equivSphere(sphere: number, cylinder: number): string {
 }
 
 function evalText(conclusions: ConclusionItem[], indicator: string, fallback = '未见明显异常'): string {
-  const item = conclusions.find((c) => c.indicator === indicator)
-  if (!item) return fallback
-  if (item.level === 'normal') return `${item.result}。${item.suggestion}`
-  return `${item.result}，${item.suggestion}`
+  const items = conclusions.filter((c) => c.indicator === indicator)
+  const abnormal = items.filter((c) => c.level !== 'normal')
+  if (abnormal.length) {
+    return abnormal.map((c) => `${c.result}，${c.suggestion}`).join('；')
+  }
+  const normal = items.find((c) => c.level === 'normal')
+  if (normal) return `${normal.result}。${normal.suggestion}`
+  return fallback
 }
 
 function buildSummary(conclusions: ConclusionItem[]): string {
@@ -102,10 +106,14 @@ function buildSummary(conclusions: ConclusionItem[]): string {
 }
 
 function buildDepartmentSummary(conclusions: ConclusionItem[], indicator: string): string {
-  const item = conclusions.find((c) => c.indicator === indicator)
-  if (!item) return '本次该维度筛查数据不足，请结合临床进一步评估。'
-  if (item.level === 'normal') return `${item.result}。${item.suggestion}`
-  return `${item.result}，${item.suggestion}`
+  const items = conclusions.filter((c) => c.indicator === indicator)
+  const abnormal = items.filter((c) => c.level !== 'normal')
+  if (abnormal.length) {
+    return abnormal.map((c) => `${c.result}，${c.suggestion}`).join('；')
+  }
+  const normal = items.find((c) => c.level === 'normal')
+  if (normal) return `${normal.result}。${normal.suggestion}`
+  return '本次该维度筛查数据不足，请结合临床进一步评估。'
 }
 
 function buildAllSections(fields: ScreeningField[], conclusions: ConclusionItem[]): ReportSection[] {

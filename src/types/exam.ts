@@ -65,6 +65,7 @@ export const SCREENING_CATEGORY_LABELS: Record<ScreeningCategory, string> = {
 
 export interface ConclusionItem {
   indicator: string
+  tag?: string
   result: string
   suggestion: string
   level: 'normal' | 'positive' | 'critical'

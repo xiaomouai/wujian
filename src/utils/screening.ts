@@ -175,14 +175,31 @@ export function analyzeScreening(fields: ScreeningField[]): ConclusionItem[] {
 
   const leftNaked = numVal('leftNakedVision')
   const rightNaked = numVal('rightNakedVision')
+  const leftCyl = Math.abs(numVal('leftCylinder'))
+  const rightCyl = Math.abs(numVal('rightCylinder'))
+  let visionAbnormal = false
+
   if ((leftNaked && leftNaked < 5.0) || (rightNaked && rightNaked < 5.0)) {
+    visionAbnormal = true
     conclusions.push({
       indicator: '视力健康',
+      tag: '近视',
       result: `裸眼视力 左 ${leftNaked || '-'} / 右 ${rightNaked || '-'}，存在视力不良`,
       suggestion: '建议到眼科进一步检查，注意用眼卫生，减少电子屏幕使用时间',
       level: 'positive',
     })
-  } else if (leftNaked || rightNaked) {
+  }
+  if (leftCyl >= 0.75 || rightCyl >= 0.75) {
+    visionAbnormal = true
+    conclusions.push({
+      indicator: '视力健康',
+      tag: '散光',
+      result: `柱镜 左 ${numVal('leftCylinder') || '-'}D / 右 ${numVal('rightCylinder') || '-'}D，存在散光倾向`,
+      suggestion: '建议到眼科验光配镜，定期复查视力',
+      level: 'positive',
+    })
+  }
+  if (!visionAbnormal && (leftNaked || rightNaked)) {
     conclusions.push({
       indicator: '视力健康',
       result: '裸眼视力正常',
@@ -194,14 +211,39 @@ export function analyzeScreening(fields: ScreeningField[]): ConclusionItem[] {
   const caries = numVal('cariesCount')
   const periodontal = String(get('periodontal')?.value)
   const oralHygiene = String(get('oralHygiene')?.value)
-  if (caries > 0 || periodontal !== '正常' || oralHygiene === '较差') {
+  let oralAbnormal = false
+
+  if (caries > 0) {
+    oralAbnormal = true
     conclusions.push({
       indicator: '口腔健康',
-      result: `龋齿 ${caries} 颗，口腔卫生${oralHygiene}，牙周${periodontal}`,
+      tag: '龋齿',
+      result: `龋齿 ${caries} 颗`,
       suggestion: '建议口腔科就诊，每日刷牙两次，减少甜食摄入',
-      level: caries >= 2 || periodontal === '明显炎症' ? 'critical' : 'positive',
+      level: caries >= 2 ? 'critical' : 'positive',
     })
-  } else if (get('toothCount')?.value !== undefined && get('toothCount')?.value !== 0) {
+  }
+  if (periodontal !== '正常' && periodontal) {
+    oralAbnormal = true
+    conclusions.push({
+      indicator: '口腔健康',
+      tag: '牙周炎症',
+      result: `牙周${periodontal}`,
+      suggestion: '建议口腔科就诊，注意口腔清洁',
+      level: periodontal === '明显炎症' ? 'critical' : 'positive',
+    })
+  }
+  if (oralHygiene === '较差') {
+    oralAbnormal = true
+    conclusions.push({
+      indicator: '口腔健康',
+      tag: '口腔卫生不良',
+      result: `口腔卫生${oralHygiene}`,
+      suggestion: '建议加强口腔清洁，定期口腔检查',
+      level: 'positive',
+    })
+  }
+  if (!oralAbnormal && get('toothCount')?.value !== undefined && get('toothCount')?.value !== 0) {
     conclusions.push({
       indicator: '口腔健康',
       result: '口腔状况良好',
@@ -215,13 +257,23 @@ export function analyzeScreening(fields: ScreeningField[]): ConclusionItem[] {
     if (bmi < 18.5) {
       conclusions.push({
         indicator: '体重健康',
+        tag: '生长发育迟缓',
         result: `BMI ${bmi}，体重偏低`,
         suggestion: '建议营养科咨询，均衡膳食，适当增加优质蛋白摄入',
         level: 'positive',
       })
+    } else if (bmi > 28) {
+      conclusions.push({
+        indicator: '体重健康',
+        tag: '肥胖',
+        result: `BMI ${bmi}，肥胖`,
+        suggestion: '建议控制饮食，增加体育锻炼，定期监测体重变化',
+        level: 'critical',
+      })
     } else if (bmi > 24) {
       conclusions.push({
         indicator: '体重健康',
+        tag: '超重',
         result: `BMI ${bmi}，超重`,
         suggestion: '建议控制饮食，增加体育锻炼，定期监测体重变化',
         level: 'positive',
@@ -241,6 +293,7 @@ export function analyzeScreening(fields: ScreeningField[]): ConclusionItem[] {
   if ((atr && atr > 7) || (cobb && cobb > 10)) {
     conclusions.push({
       indicator: '骨骼健康',
+      tag: '脊柱侧弯',
       result: `ATR角 ${atr || '-'}°，Cobb角 ${cobb || '-'}°，存在脊柱侧弯风险`,
       suggestion: '建议骨科或康复科进一步评估，注意坐姿和背包重量',
       level: cobb > 25 || atr > 10 ? 'critical' : 'positive',
@@ -257,19 +310,39 @@ export function analyzeScreening(fields: ScreeningField[]): ConclusionItem[] {
   const warning = String(get('warningSigns')?.value)
   const gad7 = numVal('gad7')
   const phq9 = numVal('phq9')
-  const mentalRisk =
-    warning === '有' || (gad7 && gad7 >= 10) || (phq9 && phq9 >= 10)
-  const mentalCritical =
-    warning === '有' || (gad7 && gad7 >= 15) || (phq9 && phq9 >= 15)
+  let mentalAbnormal = false
 
-  if (mentalRisk) {
+  if (warning === '有') {
+    mentalAbnormal = true
     conclusions.push({
       indicator: '心理健康',
-      result: `预警征象${warning}，GAD-7 ${gad7 || '-'} 分，PHQ-9 ${phq9 || '-'} 分`,
+      tag: '心理预警征象',
+      result: '存在心理预警征象',
       suggestion: '建议心理咨询或专科评估，家长应给予更多关注与陪伴',
-      level: mentalCritical ? 'critical' : 'positive',
+      level: 'critical',
     })
-  } else if (warning || gad7 || phq9) {
+  }
+  if (gad7 && gad7 >= 10) {
+    mentalAbnormal = true
+    conclusions.push({
+      indicator: '心理健康',
+      tag: '焦虑倾向',
+      result: `GAD-7 ${gad7} 分`,
+      suggestion: '建议心理咨询或专科评估',
+      level: gad7 >= 15 ? 'critical' : 'positive',
+    })
+  }
+  if (phq9 && phq9 >= 10) {
+    mentalAbnormal = true
+    conclusions.push({
+      indicator: '心理健康',
+      tag: '抑郁倾向',
+      result: `PHQ-9 ${phq9} 分`,
+      suggestion: '建议心理咨询或专科评估',
+      level: phq9 >= 15 ? 'critical' : 'positive',
+    })
+  }
+  if (!mentalAbnormal && (warning || gad7 || phq9)) {
     conclusions.push({
       indicator: '心理健康',
       result: '心理量表筛查未见明显异常',

@@ -57,10 +57,23 @@ function handleRegenerateCancel() {
   regenerateInput.value = ''
 }
 
-function levelTag(level: ConclusionItem['level']) {
-  if (level === 'normal') return { type: 'success' as const, text: '正常' }
-  if (level === 'positive') return { type: 'warning' as const, text: '阳性' }
-  return { type: 'danger' as const, text: '重点关注' }
+const positiveTags = computed(() => {
+  const tagMap = new Map<string, ConclusionItem>()
+  for (const item of props.conclusions) {
+    if (item.level === 'normal' || !item.tag) continue
+    const existing = tagMap.get(item.tag)
+    if (!existing || (item.level === 'critical' && existing.level !== 'critical')) {
+      tagMap.set(item.tag, item)
+    }
+  }
+  return [...tagMap.values()]
+})
+
+const hasAnalyzed = computed(() => props.conclusions.length > 0)
+
+function tagType(level: ConclusionItem['level']) {
+  if (level === 'critical') return 'danger' as const
+  return 'warning' as const
 }
 </script>
 
@@ -111,20 +124,27 @@ function levelTag(level: ConclusionItem['level']) {
       </el-button>
     </div>
 
-    <el-empty v-if="!conclusions.length" description="请先完成筛查信息登记，再点击自动识别阳性指征" />
+    <el-empty v-if="!hasAnalyzed" description="请先完成筛查信息登记，再点击自动识别阳性指征" />
 
-    <el-table v-else :data="conclusions" stripe>
-      <el-table-column prop="indicator" label="筛查维度" width="120" />
-      <el-table-column prop="result" label="检查结论" min-width="200" />
-      <el-table-column prop="suggestion" label="健康建议" min-width="240" />
-      <el-table-column label="判定" width="110">
-        <template #default="{ row }">
-          <el-tag :type="levelTag(row.level).type" size="small">
-            {{ levelTag(row.level).text }}
-          </el-tag>
-        </template>
-      </el-table-column>
-    </el-table>
+    <div v-else-if="positiveTags.length" class="positive-tags-section">
+      <span class="positive-tags-label">已识别阳性指征：</span>
+      <div class="positive-tags">
+        <el-tag
+          v-for="item in positiveTags"
+          :key="item.tag"
+          :type="tagType(item.level)"
+          size="default"
+          effect="light"
+        >
+          {{ item.tag }}
+        </el-tag>
+      </div>
+    </div>
+
+    <div v-else class="positive-tags-section no-positive-hint">
+      <span class="positive-tags-label">已识别阳性指征：</span>
+      <el-tag type="success" effect="light">未见阳性指征</el-tag>
+    </div>
 
     <div v-if="currentReportGenerated" class="report-preview">
       <div class="report-preview-header">
@@ -197,6 +217,35 @@ function levelTag(level: ConclusionItem['level']) {
   gap: 8px;
   margin-bottom: 16px;
   flex-wrap: wrap;
+}
+
+.positive-tags-section {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  background: #fafafa;
+  border: 1px solid #ebeef5;
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+
+.positive-tags-label {
+  font-size: 14px;
+  color: #606266;
+  font-weight: 500;
+  flex-shrink: 0;
+  line-height: 32px;
+}
+
+.positive-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.no-positive-hint {
+  align-items: center;
 }
 
 .report-preview {
