@@ -13,8 +13,8 @@ export const menuConfig: MenuItem[] = [
     icon: 'Monitor',
     children: [
       { key: 'in-hospital-archive', title: '患者建档', icon: 'User', path: '/exam/in-hospital/archive' },
-      { key: 'in-hospital-records', title: '体检记录管理', icon: 'Document', path: '/exam/in-hospital/records' },
-      { key: 'in-hospital-item-config', title: '体检项目配置', icon: 'Setting', path: '/exam/in-hospital/item-config' },
+      { key: 'in-hospital-records', title: '体检记录', icon: 'Document', path: '/exam/in-hospital/records' },
+      { key: 'in-hospital-item-config', title: '项目配置', icon: 'Setting', path: '/exam/in-hospital/item-config' },
     ],
   },
   {
@@ -54,6 +54,7 @@ export const menuConfig: MenuItem[] = [
     icon: 'User',
     children: [
       { key: 'operation-staff', title: '人员管理', icon: 'Avatar', path: '/operation/staff' },
+      { key: 'operation-push', title: '推送记录', icon: 'Promotion', path: '/operation/push-records' },
     ],
   },
   {

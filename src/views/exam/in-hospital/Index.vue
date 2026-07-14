@@ -39,7 +39,7 @@ function handleTabChange(name: string | number) {
       <el-tab-pane label="患者建档" name="archive">
         <PatientArchive />
       </el-tab-pane>
-      <el-tab-pane label="体检记录管理" name="records">
+      <el-tab-pane label="体检记录" name="records">
         <ExamRecords />
       </el-tab-pane>
     </el-tabs>

@@ -282,16 +282,18 @@ function formatDate(iso: string) {
     <el-empty v-if="!filteredPatients.length" description="暂无符合条件的患者档案" />
 
     <el-dialog v-model="showScreeningTypeDialog" title="选择筛查类型" width="440px" destroy-on-close>
-      <p class="screening-type-tip">同一患者同一天同一筛查类型仅可创建一条体检记录</p>
-      <el-radio-group v-model="selectedScreeningType" class="screening-type-group">
-        <el-radio-button
-          v-for="opt in SCREENING_TYPE_OPTIONS"
-          :key="opt.value"
-          :value="opt.value"
-        >
-          {{ opt.label }}
-        </el-radio-button>
-      </el-radio-group>
+      <div class="screening-type-dialog-body">
+        <p class="screening-type-tip">同一患者同一天同一筛查类型仅可创建一条体检记录</p>
+        <el-radio-group v-model="selectedScreeningType" class="screening-type-group">
+          <el-radio
+            v-for="opt in SCREENING_TYPE_OPTIONS"
+            :key="opt.value"
+            :value="opt.value"
+          >
+            {{ opt.label }}
+          </el-radio>
+        </el-radio-group>
+      </div>
       <template #footer>
         <el-button @click="showScreeningTypeDialog = false">取消</el-button>
         <el-button type="primary" @click="confirmCreateRecord">确认创建</el-button>
@@ -390,6 +392,13 @@ function formatDate(iso: string) {
   width: 140px;
 }
 
+.screening-type-dialog-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
 .screening-type-tip {
   margin-bottom: 16px;
   font-size: 14px;
@@ -399,14 +408,7 @@ function formatDate(iso: string) {
 
 .screening-type-group {
   display: flex;
-  width: 100%;
-}
-
-.screening-type-group :deep(.el-radio-button) {
-  flex: 1;
-}
-
-.screening-type-group :deep(.el-radio-button__inner) {
-  width: 100%;
+  justify-content: center;
+  gap: 24px;
 }
 </style>

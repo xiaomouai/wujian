@@ -30,10 +30,6 @@ const currentReportGeneratedAt = computed(() =>
   getReportGeneratedAt(props.record, selectedReportType.value),
 )
 
-const generatedReportTags = computed(() =>
-  reportTypeOptions.filter((item) => isReportGenerated(props.record, item.value)),
-)
-
 const canRegenerate = computed(() => regenerateInput.value === '重新生成')
 
 function handleGenerateClick() {
@@ -79,79 +75,67 @@ function tagType(level: ConclusionItem['level']) {
 
 <template>
   <div class="conclusion-panel">
-    <div class="report-type-bar">
-      <span class="report-type-label">报告类型</span>
-      <el-radio-group v-model="selectedReportType" size="default">
-        <el-radio-button
-          v-for="item in reportTypeOptions"
-          :key="item.value"
-          :value="item.value"
-        >
-          {{ item.label }}
-        </el-radio-button>
-      </el-radio-group>
-    </div>
-
-    <div v-if="generatedReportTags.length" class="generated-tags">
-      <span class="generated-tags-label">已生成：</span>
-      <el-tag
-        v-for="item in generatedReportTags"
-        :key="item.value"
-        size="small"
-        :type="item.value === selectedReportType ? 'success' : 'info'"
-        class="generated-tag"
-      >
-        {{ item.label }}
-      </el-tag>
-    </div>
-
-    <div class="panel-actions">
+    <div class="positive-row">
       <el-button type="primary" @click="emit('analyze')">
-        自动识别阳性指征
+        识别阳性指征
       </el-button>
-      <el-button
-        :type="currentReportGenerated ? 'info' : 'success'"
-        :disabled="!conclusions.length"
-        @click="handleGenerateClick"
-      >
-        {{ currentReportGenerated ? `已生成${getReportTypeLabel(selectedReportType)}` : `生成${getReportTypeLabel(selectedReportType)}` }}
-      </el-button>
-      <el-button :disabled="!currentReportGenerated" @click="emit('exportReport', selectedReportType)">
-        导出报告
-      </el-button>
-      <el-button :disabled="!currentReportGenerated" @click="emit('printReport', selectedReportType)">
-        打印报告
-      </el-button>
+      <div v-if="hasAnalyzed" class="positive-tags-inline">
+        <span class="positive-tags-label">已识别阳性指征：</span>
+        <div v-if="positiveTags.length" class="positive-tags">
+          <el-tag
+            v-for="item in positiveTags"
+            :key="item.tag"
+            :type="tagType(item.level)"
+            size="default"
+            effect="light"
+          >
+            {{ item.tag }}
+          </el-tag>
+        </div>
+        <el-tag v-else type="success" effect="light">未见阳性指征</el-tag>
+      </div>
+      <span v-else class="positive-hint">请先完成筛查信息登记</span>
     </div>
 
-    <el-empty v-if="!hasAnalyzed" description="请先完成筛查信息登记，再点击自动识别阳性指征" />
+    <div class="report-section">
+      <div class="report-type-bar">
+        <span class="report-type-label">报告类型</span>
+        <el-radio-group v-model="selectedReportType" size="default">
+          <el-radio-button
+            v-for="item in reportTypeOptions"
+            :key="item.value"
+            :value="item.value"
+          >
+            {{ item.label }}
+          </el-radio-button>
+        </el-radio-group>
+      </div>
 
-    <div v-else-if="positiveTags.length" class="positive-tags-section">
-      <span class="positive-tags-label">已识别阳性指征：</span>
-      <div class="positive-tags">
-        <el-tag
-          v-for="item in positiveTags"
-          :key="item.tag"
-          :type="tagType(item.level)"
-          size="default"
-          effect="light"
+      <div class="report-toolbar">
+        <el-button
+          :type="currentReportGenerated ? 'info' : 'success'"
+          :disabled="!conclusions.length"
+          @click="handleGenerateClick"
         >
-          {{ item.tag }}
-        </el-tag>
+          {{ currentReportGenerated ? `已生成${getReportTypeLabel(selectedReportType)}` : `生成${getReportTypeLabel(selectedReportType)}` }}
+        </el-button>
+        <div class="report-toolbar-right">
+          <el-button :disabled="!currentReportGenerated" @click="emit('exportReport', selectedReportType)">
+            导出报告
+          </el-button>
+          <el-button :disabled="!currentReportGenerated" @click="emit('printReport', selectedReportType)">
+            打印报告
+          </el-button>
+        </div>
       </div>
-    </div>
 
-    <div v-else class="positive-tags-section no-positive-hint">
-      <span class="positive-tags-label">已识别阳性指征：</span>
-      <el-tag type="success" effect="light">未见阳性指征</el-tag>
-    </div>
-
-    <div v-if="currentReportGenerated" class="report-preview">
-      <div class="report-preview-header">
-        <span class="report-preview-title">{{ getReportTypeLabel(selectedReportType) }}预览</span>
-        <span class="report-preview-time">生成时间：{{ currentReportGeneratedAt }}</span>
+      <div v-if="currentReportGenerated" class="report-preview">
+        <div class="report-preview-header">
+          <span class="report-preview-title">{{ getReportTypeLabel(selectedReportType) }}预览</span>
+          <span class="report-preview-time">生成时间：{{ currentReportGeneratedAt }}</span>
+        </div>
+        <ScreeningReportView :record="record" :report-type="selectedReportType" />
       </div>
-      <ScreeningReportView :record="record" :report-type="selectedReportType" />
     </div>
 
     <el-dialog
@@ -180,11 +164,57 @@ function tagType(level: ConclusionItem['level']) {
 </template>
 
 <style scoped>
+.positive-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px;
+  background: #fafafa;
+  border: 1px solid #ebeef5;
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+
+.positive-tags-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.positive-tags-label {
+  font-size: 14px;
+  color: #606266;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.positive-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.positive-hint {
+  font-size: 13px;
+  color: #909399;
+}
+
+.report-section {
+  border: 1px solid #ebeef5;
+  border-radius: 8px;
+  padding: 16px;
+  background: #fff;
+}
+
 .report-type-bar {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
   flex-wrap: wrap;
 }
 
@@ -195,62 +225,23 @@ function tagType(level: ConclusionItem['level']) {
   flex-shrink: 0;
 }
 
-.generated-tags {
+.report-toolbar {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.generated-tags-label {
-  font-size: 13px;
-  color: #909399;
-}
-
-.generated-tag {
-  cursor: default;
-}
-
-.panel-actions {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 16px;
-  flex-wrap: wrap;
-}
-
-.positive-tags-section {
-  display: flex;
-  align-items: flex-start;
+  justify-content: space-between;
   gap: 12px;
-  padding: 16px;
-  background: #fafafa;
-  border: 1px solid #ebeef5;
-  border-radius: 8px;
   margin-bottom: 16px;
-}
-
-.positive-tags-label {
-  font-size: 14px;
-  color: #606266;
-  font-weight: 500;
-  flex-shrink: 0;
-  line-height: 32px;
-}
-
-.positive-tags {
-  display: flex;
   flex-wrap: wrap;
-  gap: 8px;
 }
 
-.no-positive-hint {
-  align-items: center;
+.report-toolbar-right {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .report-preview {
-  margin-top: 24px;
-  padding-top: 20px;
+  padding-top: 16px;
   border-top: 1px solid #ebeef5;
 }
 

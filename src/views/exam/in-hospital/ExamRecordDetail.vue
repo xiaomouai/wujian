@@ -17,7 +17,6 @@ import {
   type ExamRecord,
   type ReportType,
   type ScreeningField,
-  type ScreeningType,
 } from '../../../types/exam'
 
 const route = useRoute()
@@ -36,10 +35,9 @@ const currentUserName = computed(() => userStore.state.name)
 
 const userFieldKeys = computed(() => store.getUserScreeningFieldKeys(currentUserId.value))
 
-const screeningType = computed({
-  get: () => record.value?.screeningType ?? DEFAULT_SCREENING_TYPE,
-  set: (value: ScreeningType) => handleScreeningTypeChange(value),
-})
+const screeningType = computed(
+  () => record.value?.screeningType ?? DEFAULT_SCREENING_TYPE,
+)
 
 function syncDisplayFieldsFromRecord() {
   if (!record.value) {
@@ -165,12 +163,6 @@ function handleExport(reportType: ReportType) {
   ElMessage.success(`${getReportTypeLabel(reportType)}已导出`)
 }
 
-function handleScreeningTypeChange(value: ScreeningType) {
-  if (!record.value) return
-  store.updateExamRecord(record.value.id, { screeningType: value })
-  record.value.screeningType = value
-}
-
 function handlePrint(reportType: ReportType) {
   if (!record.value) return
   const html = generateReportHtml(record.value, reportType)
@@ -203,14 +195,14 @@ function handlePrint(reportType: ReportType) {
             <td>{{ record.patientPhone }}</td>
             <th>筛查类型</th>
             <td class="screening-type-cell">
-              <el-radio-group v-model="screeningType" size="small">
-                <el-radio-button
+              <el-radio-group :model-value="screeningType" size="small" disabled class="screening-type-group">
+                <el-radio
                   v-for="opt in SCREENING_TYPE_OPTIONS"
                   :key="opt.value"
                   :value="opt.value"
                 >
                   {{ opt.label }}
-                </el-radio-button>
+                </el-radio>
               </el-radio-group>
             </td>
             <th>就诊日期</th>
@@ -221,7 +213,7 @@ function handlePrint(reportType: ReportType) {
     </div>
 
     <el-tabs v-model="activeTab" class="detail-tabs">
-      <el-tab-pane label="筛查信息登记" name="screening">
+      <el-tab-pane label="筛查登记" name="screening">
         <div class="tab-content">
           <div class="screening-toolbar">
             <div class="screening-toolbar-left">
@@ -242,7 +234,7 @@ function handlePrint(reportType: ReportType) {
         </div>
       </el-tab-pane>
 
-      <el-tab-pane label="筛查结论管理" name="conclusion">
+      <el-tab-pane label="报告打印" name="conclusion">
         <div class="tab-content">
           <ConclusionPanel
             :record="record"
@@ -309,6 +301,11 @@ function handlePrint(reportType: ReportType) {
 .screening-type-cell {
   min-width: 200px;
   white-space: nowrap;
+}
+
+.screening-type-group {
+  display: inline-flex;
+  gap: 16px;
 }
 
 .detail-tabs {
